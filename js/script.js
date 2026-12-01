@@ -1,101 +1,237 @@
 
-alert("Está funcionando!");
+const confirmar = document.getElementById("confirmar");
+const formulario = document.getElementById("formCadastro");
 
-const confirmar = document.getElementById('confirmar');
+let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [];
 
-let usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+let indiceEdicao = null;
 
-function CADASTROrodolfo() {
+// CADASTRAR USUÁRIO
 
-    const ganibalda = {
-        nome: document.querySelector("#nome").value,
-        email: document.querySelector("#email").value,
-        senha: document.querySelector("#senha").value
+function CADASTROrodolfo(event) {
+
+    event.preventDefault();
+
+    const nome = document.getElementById("nome").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const senha = document.getElementById("senha").value;
+    const confirmarSenha = document.getElementById("confirmarSenha").value;
+
+    // Verificar campos
+
+    if (!nome || !email || !senha || !confirmarSenha) {
+        alert("Preencha todos os campos!");
+        return;
+    }
+
+    // Verificar senha
+
+    if (senha !== confirmarSenha) {
+        alert("As senhas não são iguais!");
+        return;
+    }
+
+    // Verificar e-mail duplicado
+
+    const emailExiste = usuarios.some((usuario, index) =>
+        usuario.email.toLowerCase() === email.toLowerCase()
+        && index !== indiceEdicao
+    );
+
+    if (emailExiste) {
+        alert("Este e-mail já está cadastrado!");
+        return;
+    }
+
+    const usuario = {
+        nome: nome,
+        email: email
     };
 
-    usuarios.push(ganibalda);
- 
-    localStorage.setItem('usuarios', JSON.stringify(usuarios));
+    // Editar ou cadastrar
 
-    alert("Usuário cadastrado!");
+    if (indiceEdicao !== null) {
+
+        usuarios[indiceEdicao] = usuario;
+
+        alert("Usuário atualizado!");
+
+        indiceEdicao = null;
+
+    } else {
+
+        usuarios.push(usuario);
+
+        alert("Usuário cadastrado!");
+
+    }
+
+    salvarDados();
 
     mosca();
+
+    formulario.reset();
+
+    confirmar.innerHTML = "Cadastrar";
 }
+
+// SALVAR NO LOCALSTORAGE
+
+function salvarDados() {
+
+    localStorage.setItem("usuarios", JSON.stringify(usuarios));
+
+}
+
+// MOSTRAR CADASTROS
 
 function mosca() {
 
-    let cadastros1 = document.getElementById("cadastros");
+    const cadastros1 = document.getElementById("cadastros");
 
     cadastros1.innerHTML = "";
 
     usuarios.forEach((usuario, index) => {
 
-        let div1 = document.createElement("div");
+        const div1 = document.createElement("div");
 
-        let nome2 = document.createElement("p");
-        nome2.innerHTML = usuario.nome;
+        div1.className = "usuario";
 
-        let email2 = document.createElement("p");
-        email2.innerHTML = usuario.email;
+        const nome2 = document.createElement("p");
 
-        let editar = document.createElement("button");
-        editar.innerHTML = "Editar";
+        const email2 = document.createElement("p");
 
-        let excluir = document.createElement("button");
-        excluir.innerHTML = "Excluir";
+        // textContent evita interpretar os dados como HTML
+
+        nome2.textContent = "Nome: " + usuario.nome;
+
+        email2.textContent = "E-mail: " + usuario.email;
+
+        const editar = document.createElement("button");
+
+        editar.textContent = "Editar";
+
+        editar.className = "btn-editar";
+
+        const excluir = document.createElement("button");
+
+        excluir.textContent = "Excluir";
+
+        excluir.className = "btn-excluir";
 
         editar.onclick = function() {
+
             editarUsuario(index);
+
         };
 
         excluir.onclick = function() {
+
             excluirUsuario(index);
+
         };
 
         div1.appendChild(nome2);
+
         div1.appendChild(email2);
+
         div1.appendChild(editar);
+
         div1.appendChild(excluir);
 
         cadastros1.appendChild(div1);
 
     });
+
 }
 
-confirmar.onclick = CADASTROrodolfo;
+// EDITAR USUÁRIO
 
 function editarUsuario(index) {
 
-    document.querySelector("#nome").value = usuarios[index].nome;
-    document.querySelector("#email").value = usuarios[index].email;
-    document.querySelector("#senha").value = usuarios[index].senha;
+    document.getElementById("nome").value = usuarios[index].nome;
 
-    usuarios.splice(index, 1);
+    document.getElementById("email").value = usuarios[index].email;
 
-    localStorage.setItem('usuarios', JSON.stringify(usuarios));
+    document.getElementById("senha").value = "";
 
-    mosca();
+    document.getElementById("confirmarSenha").value = "";
+
+    indiceEdicao = index;
+
+    confirmar.innerHTML = "Salvar alterações";
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
 }
+
+// EXCLUIR USUÁRIO
 
 function excluirUsuario(index) {
 
-    usuarios.splice(index, 1);
+    const resposta = confirm("Deseja realmente excluir este usuário?");
 
-    localStorage.setItem('usuarios', JSON.stringify(usuarios));
+    if (resposta) {
 
-    mosca();
+        usuarios.splice(index, 1);
+
+        salvarDados();
+
+        mosca();
+
+        if (indiceEdicao === index) {
+
+            indiceEdicao = null;
+
+            formulario.reset();
+
+            confirmar.innerHTML = "Cadastrar";
+
+        } else if (indiceEdicao !== null && indiceEdicao > index) {
+
+            indiceEdicao--;
+
+        }
+
+    }
+
 }
+
+// MOSTRAR E OCULTAR SENHA
+
+function mostrarSenha(id, botao) {
+
+    const campo = document.getElementById(id);
+
+    const icone = botao.querySelector("i");
+
+    if (campo.type === "password") {
+
+        campo.type = "text";
+
+        icone.classList.remove("fa-eye");
+
+        icone.classList.add("fa-eye-slash");
+
+    } else {
+
+        campo.type = "password";
+
+        icone.classList.remove("fa-eye-slash");
+
+        icone.classList.add("fa-eye");
+
+    }
+
+}
+
+// EVENTO DO FORMULÁRIO
+
+formulario.addEventListener("submit", CADASTROrodolfo);
+
+// MOSTRAR USUÁRIOS SALVOS
 
 mosca();
-
-let comparador = true;
-
-function mostrarSenha() {
-    comparador === true ? comparador = false : comparador = true;
-
-    if (comparador === true) {
-        document.getElementById("confirmarSenha").type = "text";
-    } else {
-        document.getElementById("confirmarSenha").type = "password";
-    }
-}
